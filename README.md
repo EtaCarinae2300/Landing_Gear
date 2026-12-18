@@ -7,10 +7,9 @@ The project implements a servo-driven landing gear system that responds to pilot
 # Dependencies
 - MPLAB X IDE
 - MPLAB XC8 C Compiler
-- GLCDroutinesEasyPic.h
-- LCDroutinesEasyPic.h
-- FontTable.h
 - SerialTool (or an equivalent serial terminal for fault history retrieval)
+
+The supporting C source files, header files and MPLAB project configuration files are included within the repository.
 
 # Hardware Requirements
 - PIC18F87K22 Microcontroller (16 MHz)
@@ -39,14 +38,24 @@ The project implements a servo-driven landing gear system that responds to pilot
 | Startup LEDs | RE5–RE7 |
 
 # How to Execute Code
-1. Open the project in MPLAB X IDE.
-2. Select the PIC18F87K22 microcontroller and XC8 compiler.
-3. Ensure that the required header files and supporting library implementations are included in the project.
-4. Connect the hardware according to the pin configuration provided above.
-5. Build the project and program the microcontroller.
-6. Power-cycle the development board if required after programming.
+
+The main source file containing the final project implementation is `Hari_Project_Orig.c`.
+
+The entire repository must be downloaded as a single project directory, preserving the existing file and folder structure for MPLAB X IDE.
+
+1. Clone the repository or download and extract it using the Download ZIP option.
+2. Open MPLAB X IDE.
+3. Navigate to File → Open Project and select the downloaded project directory containing the `nbproject` folder and `Makefile`.
+4. Open `Hari_Project_Orig.c` to access the main project code.
+5. Ensure that the PIC18F87K22 microcontroller and XC8 compiler are selected.
+6. Connect the hardware according to the pin configuration provided above.
+7. Clean and build the project, and program the microcontroller.
+8. Power-cycle the development board after programming if required.
+
+The build and debug output files are not included in the repository and are generated locally by MPLAB X IDE.
 
 The system performs the following different tasks:
+
 1. To control the landing gear:
    - Move the joystick horizontally to command extension or retraction.
    - Gear movement is permitted based on the simulated operating conditions.
@@ -59,9 +68,43 @@ The system performs the following different tasks:
    - The system inhibits the corresponding landing gear operations.
    - Newly detected faults are displayed on the GLCD and logged in EEPROM.
 4. To retrieve the fault history:
-   - Connect to the development board using SerialTool.
+   - Connect to the development board using SerialTool or an equivalent serial terminal.
    - Configure serial communication at 19200 baud (8N1).
    - Send the `LOG` command followed by a newline character.
+
+# Folder Structure
+
+- `nbproject/`:
+
+  Contains the MPLAB X project configuration files and build settings required to open and compile the project.
+
+All source files, header files and the Makefile are located in the root directory of the repository.
+
+# Major Files of Relevance
+
+- `Hari_Project_Orig.c`
+
+  Contains the main project implementation, including hardware initialization, data acquisition, interrupt service routines, servo actuation, fault detection, EEPROM logging and communication protocols.
+
+- `GLCDroutinesEasyPic.c` and `GLCDroutinesEasyPic.h`
+
+  Contain the supporting functions and definitions used to interface with the graphical LCD.
+
+- `LCDroutinesEasyPic.c` and `LCDroutinesEasyPic.h`
+
+  Contain the supporting functions and definitions for the character LCD. These are retained from the initial display implementation.
+
+- `FontTable.h`
+
+  Contains the 5 × 7 character font table used to display text on the GLCD.
+
+- `GLCD_Test.c` and `GLCD_Test1.c`
+
+  Contain preliminary GLCD testing implementations. These are not part of the final landing gear controller implementation.
+
+- `Makefile`
+
+  Contains the build instructions used by MPLAB X IDE.
 
 # Software Architecture
 
@@ -93,10 +136,10 @@ The horizontal position of the joystick is obtained as a 10-bit value ranging fr
 | Joystick Reading | Requested Operation | PWM Pulse Width |
 |---|---|---|
 | Above 600 | Extend | 1 ms |
-| 400–600 | Neutral (no new movement command) | — |
+| 400–600 | Neutral (No New Command) | — |
 | Below 400 | Retract | 2 ms |
 
-A neutral PWM pulse width of 1.5 ms is available to stop actuation when an all-command-inhibited fault occurs during gear movement.
+A neutral PWM pulse width of 1.5 ms is used to stop actuation when a fault prohibiting all gear operations occurs during movement.
 
 An experimentally determined one-second timing interval is used to estimate the completion of landing gear movement.
 
@@ -114,7 +157,7 @@ A centralized error handler continuously checks the simulated aircraft operating
 
 The faults listed above are in decreasing order of priority. If multiple fault conditions exist simultaneously, the highest-priority fault governs the permitted landing gear operations.
 
-These operating limits are selected for the purpose of demonstrating the controller and are not intended for operational aircraft applications.
+These operating limits are intended for demonstrating the controller and are not intended for operational aircraft applications.
 
 # EEPROM Fault Logging
 
@@ -122,16 +165,17 @@ Each fault record occupies three bytes in EEPROM.
 
 | Byte | Contents |
 |---|---|
-| Byte 1, Bits 3:0 | Internal Error Code |
+| Byte 1, Bits 7:5 | Unused |
 | Byte 1, Bit 4 | Last Initiated Gear Command |
+| Byte 1, Bits 3:0 | Internal Error Code |
 | Byte 2 | Timestamp (MSB) |
 | Byte 3 | Timestamp (LSB) |
 
 The timestamp represents the elapsed time in seconds since system startup.
 
-The 128-byte EEPROM accommodates up to 42 fault records using circular storage. Memory location 126 is used to store the next available write address, allowing the logging process to resume following a power cycle.
+The 128-byte EEPROM accommodates up to 42 fault records using circular storage. Memory location 126 is used to store the next available write address, allowing fault logging to resume following a power cycle.
 
-During fault history retrieval, one record is read and transmitted per main loop iteration instead of transmitting all records in a single function call. This reduces disruption to other system operations.
+During fault history retrieval, one record is read and transmitted per main loop iteration instead of transmitting all records in a single function call. This avoids an approximately 800 ms continuous transmission and reduces disruption to other system operations.
 
 # Communication Protocols
 
@@ -157,6 +201,8 @@ The GLCD dashboard displays the following information:
 The dashboard is refreshed at 5 Hz. Fixed-width string formatting and conditional fault message updates are used to minimize display flickering.
 
 # Major Functions of Relevance
+
+The following functions are implemented within `Hari_Project_Orig.c`:
 
 - `Initial()`
 
