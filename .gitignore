@@ -1,0 +1,8 @@
+# MPLAB generated directories
+build/
+debug/
+dist/
+nbproject/private/
+
+# MPLAB trace files
+defmplabxtrace*
